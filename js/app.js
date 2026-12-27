@@ -7,6 +7,7 @@ import * as Training from './training.js';
 import * as Bloecke from './bloecke.js';
 import * as Verlauf from './verlauf.js';
 import * as Mehr from './mehr.js';
+import * as Schmerz from './schmerz.js';
 import { $, esc } from './helfer.js';
 
 const sync = new Sync({ url: SUPABASE_URL, schluessel: SUPABASE_SCHLUESSEL });
@@ -52,7 +53,7 @@ const app = {
     if (!d.open) d.showModal();
     d.scrollTop = 0; aktionen.aendern?.(dialogDaten());
   },
-  async leere() { await app.speicher.leere(); Bloecke.vergiss(); undo = null; stand = ''; app.ui = {}; app.merkeUi(); kanal?.postMessage('leer'); },
+  async leere() { await app.speicher.leere(); Bloecke.vergiss(); Schmerz.vergiss(); undo = null; stand = ''; app.ui = {}; app.merkeUi(); kanal?.postMessage('leer'); },
 
   syncText: () => (!sync.eingerichtet || !sync.sitzung ? (stand === 'Neu anmelden' ? stand : 'Nur auf diesem Gerät') : stand || (app.speicher.offene().length ? 'Noch nicht in der Cloud' : 'In der Cloud gesichert')),
   /** Läuft nie doppelt; ein Aufruf während eines Laufs wartet und prüft danach selbst. */
@@ -100,12 +101,12 @@ $('#dialog').addEventListener('input', () => dlg.aendern?.(dialogDaten()));
 $('#dialog').addEventListener('close', () => { $('#dialog').innerHTML = ''; if (nachholen) app.zeigeSpaeter(); });
 
 const aktionen = {
-  ...Heute.aktionen, ...Training.aktionen, ...Bloecke.aktionen, ...Verlauf.aktionen, ...Mehr.aktionen,
+  ...Heute.aktionen, ...Training.aktionen, ...Bloecke.aktionen, ...Verlauf.aktionen, ...Mehr.aktionen, ...Schmerz.aktionen,
   tab: (d) => { app.tab = d.tab; app.ui.training = null; app.merkeUi(); app.zeige(); scrollTo(0, 0); },
   undo: () => { const z = undo; undo = null; if (z) { z(); app.zeige(); app.melde('Rückgängig gemacht'); } },
   syncknopf: () => (sync.sitzung ? app.gleicheAb({ laut: true }) : aktionen.tab({ tab: 'mehr' })),
 };
-document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (el) aktionen[el.dataset.act](el.dataset, el); });
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (el) aktionen[el.dataset.act](el.dataset, el, e); });
 const bereich = () => (app.ui.training ? Training : seiten[app.tab]);
 $('#inhalt').addEventListener('input', (e) => bereich().eingabeGeaendert?.(e.target));
 $('#inhalt').addEventListener('change', (e) => bereich().auswahlGeaendert?.(e.target));
@@ -126,9 +127,11 @@ try {
 }
 app.speicher.beiAenderung = () => { zeigeSync(); app.speicher.kette.then(() => kanal?.postMessage('neu')).catch(() => {}); spaeter(); };
 app.speicher.beiFehler = (e) => { console.error(e); app.melde('Speichern auf diesem Gerät ist fehlgeschlagen. Sichere deine Daten unter Mehr.'); };
-for (const s of [Heute, Training, Bloecke, Verlauf, Mehr]) s.start(app);
+for (const s of [Schmerz, Heute, Training, Bloecke, Verlauf, Mehr]) s.start(app);
 app.zeige();
 app.gleicheAb();
+let breite = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== breite) { breite = innerWidth; if (app.tab === 'verlauf') app.zeigeSpaeter(); } });
 addEventListener('online', () => app.gleicheAb());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { app.zeigeSpaeter(); app.gleicheAb(); } });
 setInterval(() => { if (document.visibilityState === 'visible') app.gleicheAb(); }, 60000);

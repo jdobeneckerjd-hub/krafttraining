@@ -3,7 +3,7 @@
 import { gueltig } from './datum.js';
 
 /** Erhöhen, sobald es neue Typen oder Felder gibt: Dann holt jedes Gerät den ganzen Stand noch einmal vom Server. */
-export const MODELL = 1;
+export const MODELL = 2;
 
 /** Wie eine Übung erfasst wird. */
 export const MESS = {
@@ -40,6 +40,10 @@ export const TYPEN = {
   // felder: eingetippt, aber noch nicht bestätigt. saetze: bestätigt.
   protokoll: (d) => ref(d.training) && ref(d.zeile) && oder(d.uebung, ref) && oder(d.getauscht, ref) && ['offen', 'erledigt', 'ausgelassen'].includes(d.status)
     && oder(d.felder, felder) && liste(d.saetze, 40, satz) && oder(d.rpe, (x) => zahl(x, 0, 10)) && text(d.kommentar, 4000),
+  // archiv: wird nicht mehr abgefragt, alte Werte bleiben.
+  region: (d) => name(d.name) && typeof d.archiv === 'boolean',
+  // datum ist der Trainingstag, der Wert stammt vom Morgen danach.
+  schmerz: (d) => gueltig(d.datum) && ref(d.region) && ganz(d.wert, 0, 10),
 };
 
 /** Gibt den Datensatz bereinigt zurück oder null, wenn er nicht gültig ist. */
@@ -54,3 +58,4 @@ export function pruefe(r) {
 export const neueId = (vorsilbe) => `${vorsilbe}-${crypto.randomUUID()}`;
 /** Feste Kennung: Zwei Geräte, die dieselbe Übung ausfüllen, treffen denselben Datensatz. */
 export const protokollId = (training, zeile) => `p|${training}|${zeile}`;
+export const schmerzId = (datum, region) => `s|${datum}|${region}`;

@@ -1,8 +1,9 @@
 // Übungen, Konto und Sicherung.
-import { $, esc, wahl } from './helfer.js';
+import { $, esc, wahl, fuss } from './helfer.js';
 import { MESS } from './modell.js';
 import { heuteIso } from './datum.js';
 import { SyncFehler } from './sync.js';
+import { regionenKarte } from './schmerz.js';
 import { alleUebungen, paare, finde, suche, roh } from './uebungen.js';
 
 let app, sp, sync;
@@ -14,6 +15,7 @@ export function seite() {
   <section class="karte"><h2>Konto und Cloud</h2>${konto()}</section>
   <section class="karte"><h2>Sicherung</h2><p class="klein leise">Die Datei enthält alle Daten im Klartext. Bewahre sie geschützt auf.</p><div class="reihe"><button data-act="sichere">Alles sichern</button><button data-act="importwahl">Sicherung einspielen</button></div></section>
   ${p.length ? `<section class="karte"><h2>Dieselbe Übung?</h2><p class="klein leise">Diese Namen ähneln sich. Zusammengeführte Übungen haben einen gemeinsamen Verlauf.</p>${p.map(([a, b]) => `<div class="zeile"><p>„${esc(a.name)}“ und „${esc(b.name)}“</p><div class="reihe"><button data-act="fuehreZusammen" data-a="${a.id}" data-b="${b.id}">Zusammenführen</button><button data-act="nichtGleich" data-a="${a.id}" data-b="${b.id}">Verschieden</button></div></div>`).join('')}</section>` : ''}
+  ${regionenKarte()}
   <section class="karte"><h2>Übungen</h2>${u.length ? `<ul class="liste">${u.map((x) => `<li><span class="text-zeile">${esc(x.name)}<br><small class="leise">${MESS[x.mess]}${x.einseitig ? ', links/rechts' : ''}${x.frueher.length ? `<br>enthält ${x.frueher.map((f) => esc(f.name)).join(', ')}` : ''}</small></span><button data-act="uebung" data-id="${x.id}">Ändern</button></li>`).join('')}</ul>` : '<p class="leise">Übungen entstehen beim Anlegen eines Blocks.</p>'}</section>`;
 }
 function konto() {
@@ -22,7 +24,6 @@ function konto() {
   if (!s) return '<p>Nicht angemeldet. Deine Daten liegen nur auf diesem Gerät.</p><button class="haupt breit" data-act="anmelden">Anmelden</button>';
   return `<p>Angemeldet als ${esc(s.email)}.<br><span class="leise">${esc(app.syncText())}</span></p><div class="reihe"><button data-act="abgleich">Jetzt abgleichen</button><button data-act="abmelden">Abmelden</button></div>`;
 }
-const fuss = (text) => `<p class="fehler" role="alert" hidden></p><div class="reihe"><button type="button" class="rechts" data-dialog="zu">Abbrechen</button><button class="haupt">${text}</button></div>`;
 
 function uebungDialog({ id }) {
   const alle = alleUebungen(sp), x = alle.find((u) => u.id === id), andere = alle.filter((u) => u.id !== id);

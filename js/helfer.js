@@ -7,4 +7,6 @@ export function lies(t) {
   const s = String(t ?? '').trim().replace(',', '.');
   return s === '' ? null : /^\d+(\.\d+)?$/.test(s) ? +s : NaN;
 }
+/** Fehlerzeile und Knöpfe am Ende eines Dialogs. */
+export const fuss = (text) => `<p class="fehler" role="alert" hidden></p><div class="reihe"><button type="button" class="rechts" data-dialog="zu">Abbrechen</button><button class="haupt">${text}</button></div>`;
 export const wahl = (liste, aktiv) => liste.map(([wert, text]) => `<option value="${esc(wert)}"${wert === aktiv ? ' selected' : ''}>${esc(text)}</option>`).join('');

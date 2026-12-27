@@ -4,6 +4,7 @@ import { esc } from './helfer.js';
 import { neueId } from './modell.js';
 import { posOrdnung, zielText } from './logik.js';
 import { finde } from './uebungen.js';
+import * as Schmerz from './schmerz.js';
 
 let app;
 export const start = (a) => { app = a; };
@@ -23,6 +24,7 @@ export function seite() {
     <details><summary>Übungen ansehen</summary>${planListe(sp, e.zeilen)}</details>
     <button class="${haupt ? 'haupt ' : ''}breit" data-act="starte" data-id="${e.id}">${haupt ? 'Training starten' : 'Schon jetzt starten'}</button></section>`; };
   return `<h1>${zeige(heute, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+  ${Schmerz.karte()}
   ${laufend.map((t) => `<section class="karte"><div><h2>${esc(t.name)}</h2><p class="klein leise">Angefangen, Training vom ${zeige(t.datum)}</p></div><button class="haupt breit" data-act="oeffne" data-id="${t.id}">Weiter erfassen</button></section>`).join('')}
   ${aktuell.map((e) => karte(e, !laufend.length)).join('')}
   ${!einheiten.length ? '<section class="karte"><h2>Noch kein Trainingsblock</h2><p>Füge deinen Plan als Text ein. Die App liest Übungen, Sätze und Bereiche heraus, und du prüfst alles vor dem Speichern.</p><button class="haupt breit" data-act="neuerBlock">Block anlegen</button></section>' : ''}
@@ -30,6 +32,7 @@ export function seite() {
   ${kommend.length ? `<h2 class="titel">Demnächst</h2>${kommend.map((e) => karte(e, false)).join('')}` : ''}`;
 }
 
+export const auswahlGeaendert = Schmerz.geaendert;
 export const aktionen = {
   starte({ id }) {
     const sp = app.speicher, e = sp.hole(id), datum = heuteIso();
