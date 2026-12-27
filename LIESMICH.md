@@ -1,7 +1,7 @@
 # Krafttraining
 
 Web-App zum Dokumentieren von Krafttraining. Reine Dateien, kein Build, keine fremden Bibliotheken. Unabhängig von `laufplan` und `trainingsplanung`.
-Stand: Etappe 1 (Login, Block per Text anlegen, Training erfassen, Sicherungsdatei). Es folgen Etappe 2 (Kurven, Schmerzabfrage) und Etappe 3 (Progressionsvorschläge, Kopieren, CSV).
+Stand: Etappe 2 (Login, Block per Text anlegen, Training erfassen, Sicherungsdatei, Schmerzabfrage, Kurven). Es folgt Etappe 3 (Progressionsvorschläge, Kopieren, CSV).
 
 ## Supabase einrichten (einmalig)
 
@@ -20,6 +20,8 @@ Die Bezeichnungen im Supabase-Dashboard können leicht abweichen.
 - `js/erkennen.js`: Text → Block. `js/entwurf.js`: Vorschau prüfen und speichern
 - `js/uebungen.js`: Übungsdatenbank, ähnliche Namen, Zusammenführen (nur ein Verweis, deshalb umkehrbar)
 - `js/logik.js`: Werte vom letzten Mal, Eingabe prüfen
+- `js/schmerz.js`: Regionen und Schmerz am Folgetag (gespeichert beim Trainingstag, fehlend ist nicht 0)
+- `js/kurven.js`: 1RM und Volumen je Training. `js/diagramm.js`: zeichnet die Kurven
 - `js/speicher.js`, `js/sync.js`: Speicher auf dem Gerät, Abgleich mit Supabase
 - `js/heute.js`, `js/training.js`, `js/bloecke.js`, `js/verlauf.js`, `js/mehr.js`, `js/app.js`: Oberfläche
 - `sw.js`: Offline-Betrieb. **Nach jeder Änderung `VERSION` erhöhen**, sonst bleibt auf dem Handy die alte Fassung.
@@ -28,5 +30,7 @@ Die Bezeichnungen im Supabase-Dashboard können leicht abweichen.
 Ein Training enthält eine Kopie des Plans, damit spätere Planänderungen den Verlauf nicht verfälschen. Bei zwei Änderungen an derselben Übung gewinnt die neuere.
 
 Trainings- und Gesundheitsdaten und Sicherungsdateien gehören nicht in diesen Ordner, weil er veröffentlicht wird.
+
+Unter `127.0.0.1` und `localhost` hat der Browser getrennte Speicher: Zum Ausprobieren `127.0.0.1` ohne Anmeldung nehmen, dann landet nichts in der Cloud.
 
 Lokal starten: `ruby -run -e httpd . -p 8124`, dann `http://localhost:8124` öffnen. Mit `?heute=2027-01-04` lässt sich lokal ein Tag simulieren.

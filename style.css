@@ -2,11 +2,13 @@
   color-scheme: light dark;
   --bg: #f3f5f3; --flaeche: #fff; --linie: #d9dfdb; --text: #151a17; --leise: #57635c;
   --akzent: #17694e; --auf-akzent: #fff; --akzent-hell: #dff0e8; --fehler: #b3282b; --warn: #fff0c7; --warn-rand: #b98200;
+  --reihe-l: #257de0; --reihe-r: #f47230; --reihe-b: #00b894;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111513; --flaeche: #1a201d; --linie: #333c37; --text: #edf2ef; --leise: #a1aea7;
     --akzent: #63c9a2; --auf-akzent: #0a2219; --akzent-hell: #1d3b30; --fehler: #f28c8c; --warn: #3d3214; --warn-rand: #d6a52c;
+    --reihe-l: #338ced; --reihe-r: #e76624; --reihe-b: #00a888;
   }
 }
 * { box-sizing: border-box; }
@@ -70,6 +72,31 @@ label.haken input { width: 1.35rem; }
 .vorausgefuellt .eingabe input { color: var(--leise); font-style: italic; border-style: dashed; }
 .vorausgefuellt .eingabe input.neu { color: var(--text); font-style: normal; border-style: solid; }
 .rpe { display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; }
+
+/* ---------- Schmerz ---------- */
+.skala { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; }
+.skala legend { padding: 0 0 .3rem; font-weight: 600; overflow-wrap: anywhere; }
+.skala label { position: relative; display: block; }
+.skala input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.skala span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--linie); border-radius: 9px; color: var(--text); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.skala input:checked + span { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); font-weight: 700; }
+.skala input:focus-visible + span { outline: 3px solid var(--akzent); outline-offset: 1px; }
+
+/* ---------- Verlauf ---------- */
+.umschalter { display: grid; grid-template-columns: 1fr 1fr; margin-top: .75rem; border: 1px solid var(--linie); border-radius: 10px; overflow: clip; }
+.umschalter button { border: 0; border-radius: 0; color: var(--leise); }
+.umschalter [aria-pressed] { background: var(--akzent-hell); color: var(--akzent); }
+.filter { display: grid; grid-template-columns: minmax(0, 1fr) 7.8rem; gap: .5rem; }
+.kurven { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.dia-kopf { display: flex; gap: .5rem; justify-content: space-between; align-items: baseline; flex-wrap: wrap; } .dia-kopf h2 { font-size: .9375rem; } .dia-kopf span { font-weight: 600; }
+.diagramm { display: block; max-width: 100%; height: auto; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.diagramm text { font-size: 12px; fill: var(--leise); font-variant-numeric: tabular-nums; }
+.legende { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .875rem; color: var(--leise); } .legende span { display: inline-flex; align-items: center; gap: .4rem; }
+.punkt { border-top: 1px solid var(--linie); padding-top: .75rem; display: grid; gap: .6rem; }
+.punkt .mitte { flex: 1; text-align: center; min-width: 0; line-height: 1.3; }
+.punkt dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .8rem; } .punkt dt { color: var(--leise); } .punkt dd { margin: 0; overflow-wrap: anywhere; }
+.tabelle { overflow-x: auto; margin-top: .5rem; } .tabelle table { border-collapse: collapse; font-size: .875rem; }
+.tabelle th, .tabelle td { text-align: left; vertical-align: top; padding: .35rem .7rem .35rem 0; border-top: 1px solid var(--linie); white-space: nowrap; } .tabelle th { color: var(--leise); font-weight: 600; border-top: 0; }
 
 /* ---------- Vorschau ---------- */
 .zeile { border-top: 1px solid var(--linie); padding-top: .9rem; display: grid; gap: .5rem; }
