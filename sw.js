@@ -1,7 +1,7 @@
 // Offline-Betrieb. Bei jeder Änderung an den Dateien VERSION erhöhen, sonst bleibt die alte Fassung auf dem Handy.
-const VERSION = 'krafttraining-2';
+const VERSION = 'krafttraining-3';
 const DATEIEN = ['./', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['app', 'heute', 'training', 'bloecke', 'verlauf', 'kurven', 'diagramm', 'schmerz', 'mehr', 'entwurf', 'erkennen', 'uebungen', 'logik', 'helfer', 'datum', 'modell', 'speicher', 'sync', 'konfig'].map((n) => `js/${n}.js`)];
+  ...['app', 'heute', 'training', 'bloecke', 'verlauf', 'kurven', 'diagramm', 'schmerz', 'progression', 'export', 'mehr', 'entwurf', 'erkennen', 'uebungen', 'logik', 'helfer', 'datum', 'modell', 'speicher', 'sync', 'konfig'].map((n) => `js/${n}.js`)];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION)
     .then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' }))))

@@ -1,7 +1,7 @@
 # Krafttraining
 
 Web-App zum Dokumentieren von Krafttraining. Reine Dateien, kein Build, keine fremden Bibliotheken. Unabhängig von `laufplan` und `trainingsplanung`.
-Stand: Etappe 2 (Login, Block per Text anlegen, Training erfassen, Sicherungsdatei, Schmerzabfrage, Kurven). Es folgt Etappe 3 (Progressionsvorschläge, Kopieren, CSV).
+Stand: Etappe 3 (Login, Block per Text anlegen und kopieren, Training erfassen, Steigerungsvorschläge, Schmerzabfrage, Kurven, Sicherungsdatei, CSV-Export).
 
 ## Supabase einrichten (einmalig)
 
@@ -22,6 +22,7 @@ Die Bezeichnungen im Supabase-Dashboard können leicht abweichen.
 - `js/logik.js`: Werte vom letzten Mal, Eingabe prüfen
 - `js/schmerz.js`: Regionen und Schmerz am Folgetag (gespeichert beim Trainingstag, fehlend ist nicht 0)
 - `js/kurven.js`: 1RM und Volumen je Training. `js/diagramm.js`: zeichnet die Kurven
+- `js/progression.js`: Steigerungsvorschläge und Schwellen (nur Vorschlag, nie Änderung). `js/export.js`: CSV
 - `js/speicher.js`, `js/sync.js`: Speicher auf dem Gerät, Abgleich mit Supabase
 - `js/heute.js`, `js/training.js`, `js/bloecke.js`, `js/verlauf.js`, `js/mehr.js`, `js/app.js`: Oberfläche
 - `sw.js`: Offline-Betrieb. **Nach jeder Änderung `VERSION` erhöhen**, sonst bleibt auf dem Handy die alte Fassung.
