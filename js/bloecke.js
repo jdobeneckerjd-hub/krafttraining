@@ -26,7 +26,7 @@ export function seite() {
 }
 const karte = (b) => `<section class="karte"><div><h2>${esc(b.name)}</h2><p class="klein leise">${spanne(b.von, b.bis)}</p></div>
   ${E.einheitenVon(sp, b.id).map((e) => `<details><summary><strong>${esc(e.name)}</strong> <span class="klein leise">${spanne(e.von, e.bis)}</span></summary>${planListe(sp, e.zeilen)}</details>`).join('')}
-  <div class="reihe"><button data-act="bearbeite" data-id="${b.id}">Bearbeiten</button><button class="gefahr rechts" data-act="loescheBlock" data-id="${b.id}">Löschen</button></div></section>`;
+  <div class="reihe"><button data-act="bearbeite" data-id="${b.id}">Bearbeiten</button><button data-act="kopiere" data-id="${b.id}">Kopieren</button><button class="gefahr rechts" data-act="loescheBlock" data-id="${b.id}">Löschen</button></div></section>`;
 
 const textseite = () => `<button class="text" data-act="abbrechen">‹ Abbrechen</button><h1>Neuer Block</h1>
   <section class="karte"><label>Plan als Text einfügen <textarea rows="14" id="plantext" data-k="plantext" placeholder="Unterkörper&#10;1.1 - 15.2&#10;W 5 min Rad&#10;A1 Kniebeuge 3x 5-7&#10;A2 Plank 3x45 s">${esc(eingefuegt)}</textarea></label>
@@ -37,7 +37,7 @@ const textseite = () => `<button class="text" data-act="abbrechen">‹ Abbrechen
 const hinweise = (h, ei, zi) => Object.entries(h).map(([k, t]) => `<div class="hinweis" data-h="${ei}|${zi}|${k}"><span>${esc(t)}</span><button data-act="stimmt" data-h="${ei}|${zi}|${k}">Stimmt</button></div>`).join('');
 function vorschau() {
   const n = E.offeneHinweise(en), db = alleUebungen(sp).map((u) => [u.id, u.name]);
-  return `<button class="text" data-act="abbrechen">‹ Verwerfen</button><h1>${en.block ? 'Block bearbeiten' : 'Vorschau'}</h1>
+  return `<button class="text" data-act="abbrechen">‹ Verwerfen</button><h1>${en.block ? 'Block bearbeiten' : en.kopie ? 'Block kopieren' : 'Vorschau'}</h1>
   <p class="leise" id="offen">${n ? `${n} ${n === 1 ? 'Stelle ist' : 'Stellen sind'} unsicher und gelb markiert.` : en.block ? 'Erfasste Trainings bleiben unverändert.' : 'Nichts Unsicheres gefunden. Prüfe trotzdem kurz.'}</p>
   <section class="karte"><label>Name des Blocks <input data-e="name" data-k="name" maxlength="120" value="${esc(en.name)}" placeholder="z. B. Block 1"></label><p class="klein leise">Der Zeitraum des Blocks ergibt sich aus seinen Einheiten.</p></section>
   ${en.unerkannt.length ? `<section class="karte"><h2>Nicht erkannte Zeilen</h2>${en.unerkannt.map((t, i) => `<div class="hinweis"><span>${esc(t)}</span><button data-act="unerkanntWeg" data-i="${i}">Weglassen</button></div>`).join('')}</section>` : ''}
@@ -127,6 +127,7 @@ export const aktionen = {
     app.aendere(r.liste, neu ? 'Block angelegt' : 'Block geändert'); scrollTo(0, 0);
   },
   bearbeite({ id }) { en = E.ausBlock(sp, id); fehler = []; merke(); app.zeige(); scrollTo(0, 0); },
+  kopiere({ id }) { en = E.ausKopie(sp, id, heuteIso()); fehler = []; merke(); app.zeige(); scrollTo(0, 0); },
   loescheBlock({ id }) {
     if (!confirm(`Block „${sp.hole(id).name}“ löschen? Deine erfassten Trainings und Übungen bleiben erhalten.`)) return;
     app.aendere([id, ...E.einheitenVon(sp, id).map((e) => e.id)].map((x) => ({ id: x, loesche: true })), 'Block gelöscht');

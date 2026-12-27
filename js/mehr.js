@@ -1,9 +1,11 @@
 // Übungen, Konto und Sicherung.
-import { $, esc, wahl, fuss } from './helfer.js';
+import { $, esc, wahl, fuss, lies, zahl, gibDatei } from './helfer.js';
 import { MESS } from './modell.js';
 import { heuteIso } from './datum.js';
 import { SyncFehler } from './sync.js';
 import { regionenKarte } from './schmerz.js';
+import { grenzen, STANDARD, SCHRITT, EINSTELLUNGEN } from './progression.js';
+import { csv } from './export.js';
 import { alleUebungen, paare, finde, suche, roh } from './uebungen.js';
 
 let app, sp, sync;
@@ -13,10 +15,11 @@ export function seite() {
   const u = alleUebungen(sp), p = paare(u);
   return `<h1>Mehr</h1>
   <section class="karte"><h2>Konto und Cloud</h2>${konto()}</section>
-  <section class="karte"><h2>Sicherung</h2><p class="klein leise">Die Datei enthält alle Daten im Klartext. Bewahre sie geschützt auf.</p><div class="reihe"><button data-act="sichere">Alles sichern</button><button data-act="importwahl">Sicherung einspielen</button></div></section>
+  <section class="karte"><h2>Sicherung und Export</h2><p class="klein leise">Die Dateien enthalten deine Daten im Klartext. Bewahre sie geschützt auf. Die CSV-Datei ist für Excel oder Numbers und lässt sich nicht wieder einspielen.</p><div class="reihe"><button data-act="sichere">Alles sichern</button><button data-act="importwahl">Sicherung einspielen</button><button data-act="csv">Trainings als CSV</button></div></section>
   ${p.length ? `<section class="karte"><h2>Dieselbe Übung?</h2><p class="klein leise">Diese Namen ähneln sich. Zusammengeführte Übungen haben einen gemeinsamen Verlauf.</p>${p.map(([a, b]) => `<div class="zeile"><p>„${esc(a.name)}“ und „${esc(b.name)}“</p><div class="reihe"><button data-act="fuehreZusammen" data-a="${a.id}" data-b="${b.id}">Zusammenführen</button><button data-act="nichtGleich" data-a="${a.id}" data-b="${b.id}">Verschieden</button></div></div>`).join('')}</section>` : ''}
   ${regionenKarte()}
-  <section class="karte"><h2>Übungen</h2>${u.length ? `<ul class="liste">${u.map((x) => `<li><span class="text-zeile">${esc(x.name)}<br><small class="leise">${MESS[x.mess]}${x.einseitig ? ', links/rechts' : ''}${x.frueher.length ? `<br>enthält ${x.frueher.map((f) => esc(f.name)).join(', ')}` : ''}</small></span><button data-act="uebung" data-id="${x.id}">Ändern</button></li>`).join('')}</ul>` : '<p class="leise">Übungen entstehen beim Anlegen eines Blocks.</p>'}</section>`;
+  ${steigerung()}
+  <section class="karte"><h2>Übungen</h2>${u.length ? `<ul class="liste">${u.map((x) => `<li><span class="text-zeile">${esc(x.name)}<br><small class="leise">${MESS[x.mess]}${x.einseitig ? ', links/rechts' : ''}<br>${x.schritt === 0 ? 'Keine Steigerungsvorschläge' : `Steigerung ${zahl(x.schritt ?? SCHRITT)} kg`}${(x.regionen ?? []).some((r) => sp.hole(r)) ? `, Schmerz: ${x.regionen.map((r) => sp.hole(r)?.name).filter(Boolean).map(esc).join(', ')}` : ''}${x.frueher.length ? `<br>enthält ${x.frueher.map((f) => esc(f.name)).join(', ')}` : ''}</small></span><button data-act="uebung" data-id="${x.id}">Ändern</button></li>`).join('')}</ul>` : '<p class="leise">Übungen entstehen beim Anlegen eines Blocks.</p>'}</section>`;
 }
 function konto() {
   if (!sync.eingerichtet) return '<p>Die Cloud ist noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät.</p>';
@@ -25,15 +28,33 @@ function konto() {
   return `<p>Angemeldet als ${esc(s.email)}.<br><span class="leise">${esc(app.syncText())}</span></p><div class="reihe"><button data-act="abgleich">Jetzt abgleichen</button><button data-act="abmelden">Abmelden</button></div>`;
 }
 
+function steigerung() {
+  const g = grenzen(sp);
+  return `<section class="karte"><h2>Steigerungsvorschläge</h2><p>Mehr Last schlägt die App vor, wenn alle Sätze das obere Ende des Bereichs erreichen. Statt des Vorschlags kommt ein Hinweis ab RPE ${zahl(g.rpe)} oder Schmerz ${g.schmerz} am Folgetag.</p>
+    <p class="klein leise">Die Schrittweite und die Schmerzregionen legst du je Übung fest, weiter unten bei „Ändern“.</p><div><button data-act="grenzen">Schwellen ändern</button></div></section>`;
+}
+function grenzenDialog() {
+  const g = grenzen(sp), stufen = Array.from({ length: 19 }, (_, i) => String(1 + i / 2));
+  app.dialog(`<h2>Schwellen ändern</h2><label>Hinweis ab RPE <select name="rpe">${wahl(stufen.map((x) => [x, zahl(+x)]), String(g.rpe))}</select></label>
+    <p class="klein leise">Startwert ${STANDARD.rpe}: Bei RPE 9 bleibt höchstens eine Wiederholung in Reserve. Mehr Last würde den Zielbereich wahrscheinlich verfehlen.</p>
+    <label>Hinweis ab Schmerz <select name="schmerz">${wahl(Array.from({ length: 10 }, (_, i) => [String(i + 1), String(i + 1)]), String(g.schmerz))}</select></label>
+    <p class="klein leise">Startwert ${STANDARD.schmerz}: Werte von 1 bis 3 gelten als leichter Schmerz, ab 4 beginnt der mittlere Bereich. Hat dir jemand medizinisch andere Grenzen genannt, nimm diese.</p>${fuss('Speichern')}`, {
+    speichern(d) { app.aendere([{ id: EINSTELLUNGEN, typ: 'einstellung', daten: { rpe: +d.rpe, schmerz: +d.schmerz } }], 'Schwellen geändert'); },
+  });
+}
+
 function uebungDialog({ id }) {
   const alle = alleUebungen(sp), x = alle.find((u) => u.id === id), andere = alle.filter((u) => u.id !== id);
   const benutzt = sp.alle('protokoll').some((p) => p.uebung && p.saetze.length && finde(sp, p.uebung)?.id === id);
+  const reg = [...sp.alle('region')].filter((r) => !r.archiv || x.regionen?.includes(r.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   // Sekunden und Wiederholungen lassen sich nicht umdeuten, deshalb nur innerhalb derselben Art wechseln
   const arten = Object.entries(MESS).filter(([k]) => !benutzt || (k === 'zeit') === (x.mess === 'zeit'));
   app.dialog(`<h2>Übung ändern</h2><label>Name <input name="name" maxlength="120" value="${esc(x.name)}"></label>
     <label>Erfassung <select name="mess">${wahl(arten, x.mess)}</select></label>
     <label class="haken"><input type="checkbox" name="einseitig"${x.einseitig ? ' checked' : ''}>Links und rechts getrennt</label>
     ${benutzt ? '<p class="klein leise">Schon erfasste Sätze bleiben, wie sie sind.</p>' : ''}
+    <label>Schrittweite in kg${x.einseitig ? ' je Seite' : ''} <input name="schritt" inputmode="decimal" maxlength="6" value="${zahl(x.schritt ?? SCHRITT)}"></label><p class="klein leise">So viel mehr Last schlägt die App vor. 0 = keine Vorschläge.</p>
+    ${reg.length ? `<fieldset class="auswahl"><legend>Schmerz in diesen Regionen bremst die Steigerung</legend>${reg.map((r) => `<label class="haken"><input type="checkbox" name="region ${r.id}"${x.regionen?.includes(r.id) ? ' checked' : ''}>${esc(r.name)}</label>`).join('')}<p class="klein leise">Ohne Auswahl zählt jede Region.</p></fieldset>` : ''}
     ${andere.length ? `<label>Zusammenführen mit <select name="ziel">${wahl([['', 'Nicht zusammenführen'], ...andere.map((u) => [u.id, u.name])], '')}</select></label>` : ''}
     ${x.frueher.map((f) => `<div class="reihe"><span class="klein">Enthält „${esc(f.name)}“</span><button type="button" data-dialog="trenne" data-id="${f.id}">Trennen</button></div>`).join('')}${fuss('Speichern')}`, {
     speichern(d) {
@@ -41,7 +62,9 @@ function uebungDialog({ id }) {
       if (!name) return 'Bitte einen Namen eingeben.';
       if (d.ziel) return zusammen(d.ziel, id);
       if (suche(andere, name).genau) return `„${name}“ gibt es schon. Du kannst die beiden zusammenführen.`;
-      app.aendere([roh(sp, id, { name, mess: d.mess, einseitig: d.einseitig === 'on' })], 'Übung geändert');
+      const schritt = lies(d.schritt) ?? SCHRITT;
+      if (Number.isNaN(schritt) || schritt > 100) return 'Die Schrittweite ist keine gültige Zahl von 0 bis 100.';
+      app.aendere([roh(sp, id, { name, mess: d.mess, einseitig: d.einseitig === 'on', schritt, regionen: reg.filter((r) => d[`region ${r.id}`] === 'on').map((r) => r.id) })], 'Übung geändert');
     },
     trenne(el) { app.aendere([roh(sp, el.dataset.id, { ziel: null })], 'Wieder getrennt'); },
   });
@@ -76,11 +99,12 @@ async function abmelden() {
   await sync.abmelden(); await app.leere(); localStorage.removeItem('kt-konto'); app.zeige();
 }
 
-function sichere() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(sp.export(), null, 1)], { type: 'application/json' }));
-  a.download = `krafttraining-${heuteIso()}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); app.melde('Sicherung erstellt');
+async function sichere() {
+  if (await gibDatei(`krafttraining-${heuteIso()}.json`, JSON.stringify(sp.export(), null, 1), 'application/json')) app.melde('Sicherung erstellt');
+}
+async function alsCsv() {
+  if (!sp.alle('training').length) return app.melde('Es gibt noch keine Trainings.');
+  if (await gibDatei(`krafttraining-${heuteIso()}.csv`, csv(sp), 'text/csv')) app.melde('CSV-Datei erstellt');
 }
 export async function importiere(datei) {
   let r = null;
@@ -93,7 +117,7 @@ export async function importiere(datei) {
 }
 
 export const aktionen = {
-  uebung: uebungDialog, anmelden, abmelden, sichere, abgleich: () => app.gleicheAb({ laut: true }), importwahl: () => $('#datei').click(),
+  uebung: uebungDialog, grenzen: grenzenDialog, csv: alsCsv, anmelden, abmelden, sichere, abgleich: () => app.gleicheAb({ laut: true }), importwahl: () => $('#datei').click(),
   fuehreZusammen({ a, b }) {
     const [x, y] = [finde(sp, a), finde(sp, b)];
     app.dialog(`<h2>Zusammenführen</h2><label>Dieser Name bleibt <select name="ziel">${wahl([[a, x.name], [b, y.name]], a)}</select></label><p class="klein leise">Du kannst das später wieder trennen.</p>${fuss('Zusammenführen')}`, { speichern: (d) => zusammen(d.ziel, d.ziel === a ? b : a) });

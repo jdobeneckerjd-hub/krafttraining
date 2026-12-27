@@ -3,6 +3,8 @@ import { $, esc, zahl, wahl } from './helfer.js';
 import { gueltig, zeige } from './datum.js';
 import { MESS, neueId, protokollId } from './modell.js';
 import * as L from './logik.js';
+import * as P from './progression.js';
+import { gleich } from './speicher.js';
 import { finde, alleUebungen, suche } from './uebungen.js';
 
 let app, sp, offenGeklappt = new Set();
@@ -55,6 +57,7 @@ function uebung(z) {
   const vor = art === 'letztes';
   return `<div class="uebung${vor ? ' vorausgefuellt' : ''}" data-uebung="${z.id}">${kopf}
     <p class="klein leise zahlen">${urspr ? 'Plan' : 'Ziel'} ${L.zielText(z, urspr ? urspr.mess : u.mess)}${letzte ? `<br>Zuletzt ${L.letztesText(letzte, u.mess)}${letzte.p.kommentar ? `<br>„${esc(letzte.p.kommentar)}“` : ''}` : '<br>Noch keine Werte vorhanden'}</p>
+    ${urspr || p.status === 'erledigt' ? '' : vorschlag(z, u, letzte, f)}
     ${L.seitenVon(u).map((s) => eingabe(z, f, s, u)).join('')}
     <div class="reihe"><button data-act="satzWeg" data-z="${z.id}" aria-label="Ein Satz weniger"${f.n < 2 ? ' disabled' : ''}>−</button><button data-act="satzMehr" data-z="${z.id}" aria-label="Ein Satz mehr"${f.n > 9 ? ' disabled' : ''}>+</button><span class="klein leise">${f.n} ${f.n === 1 ? 'Satz' : 'Sätze'}</span>
       <label class="haken klein rechts"><input type="checkbox" data-je="${z.id}"${f.je ? ' checked' : ''}>Last je Satz</label></div>
@@ -66,6 +69,15 @@ function uebung(z) {
     <button class="text" data-act="tausche" data-z="${z.id}">Tauschen</button><button class="text" data-act="lasseAus" data-z="${z.id}">Auslassen</button></div></div>`;
 
   function rpe(zz, pp) { return `<div class="rpe"><label>RPE <select data-p="rpe" data-z="${zz.id}" data-k="r${zz.id}">${wahl(RPE, pp.rpe === null ? '' : String(pp.rpe))}</select></label>${kommentar}</div>`; }
+}
+/** Vorschlag oder Hinweis für heute. Eingetragen wird erst auf Knopfdruck. */
+function vorschlag(z, u, letzte, f) {
+  const v = P.vorschlag(sp, u, z, letzte), oben = `${zahl(z.max)} ${u.mess === 'zeit' ? 's' : 'Wdh.'}`;
+  if (!v) return '';
+  if (v.art === 'hinweis') return `<div class="hinweis"><span><strong>Nicht steigern:</strong> ${v.gruende.map(esc).join(', ')} beim letzten Mal.</span></div>`;
+  if (v.art === 'gleich') return `<p class="klein leise">Vorschlag: gleiche Last, bis alle Sätze ${oben} erreichen.</p>`;
+  const g = P.gesteigert(letzte, f.n, u, v.schritt), drin = f.je === g.je && gleich(f.last, g.last);
+  return `<div class="vorschlag"><span><strong>${drin ? 'Eingetragen' : 'Vorschlag'}: ${P.lastText(g, u)}</strong> <span class="klein">(+${zahl(v.schritt)} kg)<br>Alle Sätze haben das obere Ende (${oben}) erreicht.${v.zusatz.length ? ` ${v.zusatz.map(esc).join(', ')}.` : ''}</span></span>${drin ? '' : `<button data-act="nimmVorschlag" data-z="${z.id}">Eintragen</button>`}</div>`;
 }
 function eingabe(z, f, s, u) {
   const wo = L.SEITEN[s], feld = (art, i, name) => `<input inputmode="${art === 'last' ? 'decimal' : 'numeric'}" autocomplete="off" maxlength="6" class="${art === 'last' && !f.je ? 'last' : ''}" data-f="${art}" data-s="${s}" data-i="${i}" data-z="${z.id}" data-k="${art}${s}${i}${z.id}" value="${esc(f[art][s]?.[i])}" aria-label="${wo ? `${wo}, ` : ''}${name}">`;
@@ -133,6 +145,14 @@ export const aktionen = {
   verwirf: ({ z }) => { offenGeklappt.delete(z); setze(z, { felder: null }); app.zeige(); },
   satzMehr: ({ z }) => satz(z, 1), satzWeg: ({ z }) => satz(z, -1),
   gleicheSeiten: ({ z }) => { const f = felder(z); f.last.r = [...(f.last.l ?? [])]; f.wert.r = [...(f.wert.l ?? [])]; setze(z, { felder: f }); },
+  nimmVorschlag({ z: zid }) {
+    const { z, p, u, letzte } = lage(zid), v = P.vorschlag(sp, u, z, letzte);
+    if (v?.art !== 'mehr') return;
+    const { felder: alt, art } = L.felderFuer(p, z, letzte, u), g = P.gesteigert(letzte, alt.n, u, v.schritt);
+    // Die Wiederholungen vom letzten Mal passen nicht zur neuen Last, eigene Eingaben bleiben
+    const wert = art === 'eingabe' ? alt.wert : Object.fromEntries(L.seitenVon(u).map((s) => [s, Array(alt.n).fill('')]));
+    setze(zid, { felder: { ...structuredClone(alt), ...g, wert } });
+  },
   uebernimm({ z }, el) {
     const { u } = lage(z), r = L.werteAus(felder(z), u), f = $('.fehler', el.closest('.uebung'));
     if (r.fehler) { f.textContent = r.fehler; f.hidden = false; return; }

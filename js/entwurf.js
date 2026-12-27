@@ -3,7 +3,7 @@ import { erkenne } from './erkennen.js';
 import { alleUebungen, suche, gleicherName, finde } from './uebungen.js';
 import { posOrdnung } from './logik.js';
 import { neueId } from './modell.js';
-import { gueltig } from './datum.js';
+import { gueltig, plusTage, tageZwischen } from './datum.js';
 import { lies } from './helfer.js';
 
 const s = (x) => (x === null || x === undefined ? '' : String(x));
@@ -40,6 +40,16 @@ export function ausBlock(sp, id) {
       const u = z.uebung ? finde(sp, z.uebung) : null;
       return { id: z.id, pos: z.pos, name: u ? u.name : z.text, uebung: u?.id ?? '', saetze: s(z.saetze), min: s(z.min), max: s(z.max), mess: u?.mess ?? 'last', einseitig: !!u?.einseitig, warmup: !u, hinweise: {} };
     }) })),
+  };
+}
+/** Kopie als neuer Entwurf. Sie beginnt am Tag nach dem Original, frühestens heute; Dauer und Versatz der Einheiten bleiben. */
+export function ausKopie(sp, id, heute) {
+  const en = ausBlock(sp, id), b = sp.hole(id), danach = plusTage(b.bis, 1), versatz = tageZwischen(b.von, danach < heute ? heute : danach);
+  const nr = b.name.match(/^(.*\D)(\d{1,2})$/);
+  return {
+    ...en, block: null, kopie: true,
+    name: /^Block ab [\d.]+$/.test(b.name) ? '' : nr ? `${nr[1]}${+nr[2] + 1}` : `${b.name.slice(0, 110)} (Kopie)`,
+    einheiten: en.einheiten.map((e) => ({ ...e, id: null, von: plusTage(e.von, versatz), bis: plusTage(e.bis, versatz), hinweise: { zeit: 'Zeitraum verschoben, bitte prüfen' }, zeilen: e.zeilen.map((z) => ({ ...z, id: neueId('z') })) })),
   };
 }
 export const einheitenVon = (sp, block) => sp.alle('einheit').filter((e) => e.block === block).sort((a, b) => a.rang - b.rang);

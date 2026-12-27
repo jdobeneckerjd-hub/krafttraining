@@ -3,7 +3,7 @@
 import { gueltig } from './datum.js';
 
 /** Erhöhen, sobald es neue Typen oder Felder gibt: Dann holt jedes Gerät den ganzen Stand noch einmal vom Server. */
-export const MODELL = 2;
+export const MODELL = 3;
 
 /** Wie eine Übung erfasst wird. */
 export const MESS = {
@@ -32,7 +32,9 @@ const felder = (f) => objekt(f) && ganz(f.n, 1, 20) && typeof f.je === 'boolean'
 
 export const TYPEN = {
   // ziel: mit dieser Übung zusammengeführt. nichtGleich: Vorschläge, die der Nutzer abgelehnt hat.
-  uebung: (d) => name(d.name) && Object.hasOwn(MESS, d.mess) && typeof d.einseitig === 'boolean' && oder(d.ziel, ref) && oder(d.nichtGleich, (x) => liste(x, 500, ref)),
+  uebung: (d) => name(d.name) && Object.hasOwn(MESS, d.mess) && typeof d.einseitig === 'boolean' && oder(d.ziel, ref) && oder(d.nichtGleich, (x) => liste(x, 500, ref))
+    // schritt: Steigerung in kg, 0 = keine Vorschläge. regionen: deren Schmerz diese Übung bremst.
+    && oder(d.schritt, (x) => zahl(x, 0, 100)) && oder(d.regionen, (x) => liste(x, 100, ref)),
   block: (d) => name(d.name) && bereich(d),
   einheit: (d) => ref(d.block) && name(d.name) && bereich(d) && ganz(d.rang, 0, 100) && liste(d.zeilen, 60, zeile),
   // zeilen ist eine Kopie des Plans, damit spätere Planänderungen den Verlauf nicht verfälschen.
@@ -42,6 +44,7 @@ export const TYPEN = {
     && oder(d.felder, felder) && liste(d.saetze, 40, satz) && oder(d.rpe, (x) => zahl(x, 0, 10)) && text(d.kommentar, 4000),
   // archiv: wird nicht mehr abgefragt, alte Werte bleiben.
   region: (d) => name(d.name) && typeof d.archiv === 'boolean',
+  einstellung: (d) => zahl(d.rpe, 1, 10) && ganz(d.schmerz, 1, 10),
   // datum ist der Trainingstag, der Wert stammt vom Morgen danach.
   schmerz: (d) => gueltig(d.datum) && ref(d.region) && ganz(d.wert, 0, 10),
 };

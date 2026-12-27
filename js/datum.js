@@ -6,6 +6,7 @@ const z2 = (n) => String(n).padStart(2, '0');
 export const gueltig = (d) =>
   typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && zuIso(zuTag(d)) === d;
 export const plusTage = (iso, n) => zuIso(zuTag(iso) + n);
+export const tageZwischen = (a, b) => zuTag(b) - zuTag(a);
 /** Datum aus Zahlen, null wenn es den Tag nicht gibt. */
 export function ausTeilen(jahr, monat, tag) { const d = `${jahr}-${z2(monat)}-${z2(tag)}`; return gueltig(d) ? d : null; }
 
